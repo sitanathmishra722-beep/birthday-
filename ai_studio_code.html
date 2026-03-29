@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    
+    <!-- External Libraries & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.164.1/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Global Styles & Custom Classes */
+        :root {
+            --aurora-pink: hsla(333, 70%, 55%, 0.4);
+            --aurora-purple: hsla(282, 82%, 54%, 0.3);
+            --aurora-blue: hsla(210, 89%, 60%, 0.3);
+            --aurora-gold: hsla(35, 90%, 60%, 0.3);
+            --bg-dark: #0c0a09;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            font-family: 'Satoshi', sans-serif;
+            color: #e5e5e5;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .font-heading {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Text Gradient Effect */
+        .text-gradient {
+            background: linear-gradient(120deg, #f9a8d4, #ffffff 80%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: rgba(12, 10, 9, 0.4);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Animated Aurora Background */
+        #aurora-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+        }
+
+        #aurora-bg::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background-image: 
+                radial-gradient(at 40% 40%, var(--aurora-pink) 0px, transparent 50%),
+                radial-gradient(at 60% 60%, var(--aurora-blue) 0px, transparent 50%),
+                radial-gradient(at 20% 80%, var(--aurora-purple) 0px, transparent 50%),
+                radial-gradient(at 80% 20%, var(--aurora-gold) 0px, transparent 50%),
+                radial-gradient(at 50% 90%, var(--aurora-pink) 0px, transparent 50%);
+            animation: aurora-flow 25s linear infinite;
+        }
+
+        @keyframes aurora-flow {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.1); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        /* 3D Hearts Canvas */
+        #hearts-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        /* Pulsating Glow Effect for Emoji */
+        .pulsating-glow {
+            animation: pulse-glow 2.5s infinite ease-in-out;
+            text-shadow: 0 0 10px #ff79c6, 0 0 20px #ff79c6, 0 0 30px #ff79c6, 0 0 40px #ff79c6;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+        }
+
+        /* Button Glow & Interaction */
+        .glow-button {
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.4), 0 0 25px rgba(239, 68, 68, 0.3);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .glow-button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.7), 0 0 40px rgba(239, 68, 68, 0.5);
+        }
+        
+        .glow-button:active {
+            transform: translateY(0px) scale(1);
+        }
+
+        /* Polaroid 3D Effect */
+        .polaroid-container {
+            perspective: 1500px;
+        }
+        .polaroid {
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        /* Hiding non-active steps */
+        .step:not(.active) {
+            display: none;
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Background Layers -->
+    <div id="aurora-bg"></div>
+    <canvas id="hearts-canvas"></canvas>
+
+    <!-- Progress Bar -->
+    <div class="fixed top-4 md:top-6 left-1/2 -translate-x-1/2 w-2/3 max-w-sm z-50">
+        <div class="w-full h-1.5 glass-card rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-pink-500 to-red-500 rounded-full transition-all duration-700 ease-out" style="width: 0%;"></div>
+        </div>
+    </div>
+
+    <!-- Main Content Wrapper -->
+    <main class="relative w-full h-screen flex items-center justify-center p-4">
+        
+        <!-- Step 1: The Grand Welcome -->
+        <section id="step-1" class="step active w-full h-full flex items-center justify-center">
+            <div class="glass-card rounded-3xl p-8 md:p-12 max-w-lg w-full text-center flex flex-col items-center">
+                <div class="text-7xl md:text-8xl mb-6 pulsating-glow">❤️</div>
+                <h1 class="font-heading text-4xl md:text-5xl mb-4 text-gradient">Namaste Chand Ji,</h1>
+                <p class="text-gray-300 mb-8 leading-relaxed">Tum sirf khaas nahi ho—tum waqai mein bhulaye nahi ja sakte, jahan bhi jaate ho khushiyan aur roshni bikher dete ho. Is saal tumhe dher saari khushiyan, kamyabi aur woh sab mile jo tumhara dil sach mein chahta hai 💫</p>
+                <button class="next-step-btn glow-button font-bold text-white py-3 px-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500">Let's Begin</button>
+            </div>
+        </section>
+
+        <!-- Step 2: The Core Message -->
+        <section id="step-2" class="step w-full h-full flex items-center justify-center">
+            <div class="glass-card rounded-3xl p-8 md:p-12 max-w-lg w-full text-center flex flex-col items-center">
+                <div class="text-7xl md:text-8xl mb-6">🎉</div>
+                <h1 class="font-heading text-4xl md:text-5xl mb-4 text-gradient">Happy Birthday LIKI OR KAJAL</h1>
+                <p class="text-gray-300 mb-8 leading-relaxed">Tum sirf khaas nahi, meri duaon ka ek haseen ehsaas ho,<br>Jahan bhi jao, wahan khushiyon ka basera aur roshni ka raaz ho.<br>Is janamdin par mile tumhe har wo khushi jiska tumhe intezaar ho.</p>
+                <button class="next-step-btn glow-button font-bold text-white py-3 px-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500">There's more...</button>
+            </div>
+        </section>
+        
+        <!-- Step 3: The Reasons Why (Bento Grid) -->
+        <section id="step-3" class="step w-full h-full flex items-center justify-center">
+            <div class="glass-card rounded-3xl p-6 md:p-8 max-w-2xl w-full flex flex-col items-center">
+                <h1 class="font-heading text-4xl md:text-5xl mb-6 text-gradient text-center">Its your very special day bas enjoy karo</h1>
+                <div class="grid grid-cols-2 gap-4 w-full">
+                    <div class="col-span-2 glass-card rounded-2xl p-4 border border-white/10">
+                        <h2 class="font-bold text-lg text-pink-300 mb-1">✨ Tumhari ankhe</h2>
+                        <p class="text-sm text-gray-300">Teri Aankhon ke saamne ye seher kon dekhega.. Tu dariya si hai ye leher kon dekhega. Tu khubsurat se bhi jyada khubsurat hai.. Tujhe dekhne ke baad Tajmahal kon dekhega.</p>
+                    </div>
+                    <div class="col-span-2 md:col-span-1 glass-card rounded-2xl p-4 border border-white/10">
+                        <h2 class="font-bold text-lg text-pink-300 mb-1">😊 That Smile</h2>
+                        <p class="text-sm text-gray-300">Tumhari smile to ayse hai jo koi bhi dekhe to wo bhi khush ho jaye ga bas yahi smile tumhare sath hamesha rahe.</p>
+                    </div>
+                    <div class="col-span-2 md:col-span-1 glass-card rounded-2xl p-4 border border-white/10">
+                        <h2 class="font-bold text-lg text-pink-300 mb-1">💖 Tumhari batae</h2>
+                        <p class="text-sm text-gray-300">Tumhari har baat achhi lagti, tumhari har baat sahi lagti bas ayse hi rahna hamesha tum. Tumhari har batae achhi lagti mereko.</p>
+                    </div>
+                </div>
+                <button class="next-step-btn glow-button font-bold text-white py-3 px-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500 mt-8">Remember this?</button>
+            </div>
+        </section>
+
+        <!-- Step 4: The Shared Memory -->
+        <section id="step-4" class="step w-full h-full flex items-center justify-center">
+            <div class="glass-card rounded-3xl p-8 md:p-12 max-w-lg w-full text-center flex flex-col items-center">
+                <h1 class="font-heading text-4xl md:text-5xl mb-6 text-gradient">That One Time...</h1>
+                <div class="polaroid-container mb-6">
+                    <div id="polaroid" class="polaroid bg-white p-3 pb-12 rounded-lg shadow-xl relative w-64 md:w-72">
+                        <img src="https://i.ibb.co/L5T199B/IMG-20240507-WA0004.jpg" alt="A shared memory" class="w-full h-auto object-cover">
+                        <p class="absolute bottom-3 left-0 right-0 text-center text-gray-800 font-semibold text-lg" style="font-family: 'Permanent Marker', cursive;">Our first pic.</p>
+                    </div>
+                </div>
+                <p class="text-gray-300 mb-8 leading-relaxed">Every moment with you feels like a scene from a movie I'd watch on repeat.</p>
+                <button class="next-step-btn glow-button font-bold text-white py-3 px-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500">One last thing...</button>
+            </div>
+        </section>
+
+        <!-- Step 5: The Birthday Wish & Finale -->
+        <section id="step-5" class="step w-full h-full flex items-center justify-center">
+            <div class="glass-card rounded-3xl p-8 md:p-12 max-w-lg w-full text-center flex flex-col items-center">
+                <div class="text-7xl md:text-8xl mb-6">🎂</div>
+                <h1 class="font-heading text-4xl md:text-5xl mb-4 text-gradient">My Wish For You</h1>
+                <p class="text-gray-300 mb-8 leading-relaxed">Happy Birthday to the most special person in my life. Tum sirf meri friend nahi ho, tum mere dil mein ek bahut hi special jagah rakhti ho. Tumhari smile mere sabse dark days ko bhi bright bana deti hai, aur tumhara saath sab kuch itna beautiful aur complete feel karata hai. Main khud ko bahut lucky maanta hoon ki tum meri life mein ho, tumse baat karna, tumhare saath hasna, sab kuch mere liye bohot special hai. Mujhe nahi pata future mein kya hoga, lekin itna zaroor pata hai ki main hamesha tumhe apni life ka part banana chahta hoon. Aaj tumhare special day par main bas ye wish karta hoon ki tumhe duniya ki saari khushiyan, success aur woh sab mile jo tum dil se deserve karti ho. Aise hi hamesha amazing rehna, kyunki tum jaise ho, mere liye bilkul perfect ho.</p>
+                <div id="final-message-container" class="h-12">
+                    <p id="final-message" class="text-xl font-bold text-pink-300 opacity-0"></p>
+                </div>
+                <button id="celebrate-btn" class="glow-button font-bold text-white py-3 px-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500">Celebrate!</button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- THREE.JS 3D HEARTS SETUP ---
+        let scene, camera, renderer, hearts = [];
+        let animationFrameId;
+
+        function initThreeJS() {
+            const canvas = document.getElementById('hearts-canvas');
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 7.5);
+            scene.add(directionalLight);
+
+            camera.position.z = 15;
+
+            // Create Heart Shape
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo(2.5, 2.5);
+            heartShape.bezierCurveTo(2.5, 2.5, 2, 0, 0, 0);
+            heartShape.bezierCurveTo(-3, 0, -3, 3.5, -3, 3.5);
+            heartShape.bezierCurveTo(-3, 5.5, -1, 7.7, 2.5, 9.5);
+            heartShape.bezierCurveTo(6, 7.7, 8, 5.5, 8, 3.5);
+            heartShape.bezierCurveTo(8, 3.5, 8, 0, 5, 0);
+            heartShape.bezierCurveTo(3.5, 0, 2.5, 2.5, 2.5, 2.5);
+
+            const extrudeSettings = { depth: 1, bevelEnabled: true, bevelSegments: 2, steps: 2, bevelSize: 0.5, bevelThickness: 0.5 };
+            const geometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+            const material = new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.4, metalness: 0.1 });
+
+            // Create 25 hearts
+            for (let i = 0; i < 25; i++) {
+                const heart = new THREE.Mesh(geometry, material);
+                const scale = Math.random() * 0.08 + 0.02;
+                heart.scale.set(scale, scale, scale);
+                
+                heart.position.set(
+                    (Math.random() - 0.5) * 30,
+                    (Math.random() - 0.5) * 30,
+                    (Math.random() - 0.5) * 10
+                );
+                
+                heart.rotation.set(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+
+                // Custom properties for animation
+                heart.userData.drift = {
+                    x: (Math.random() - 0.5) * 0.5,
+                    y: Math.random() * 0.5 + 0.1
+                };
+                
+                hearts.push(heart);
+                scene.add(heart);
+            }
+
+            animate();
+        }
+
+        function animate() {
+            animationFrameId = requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.0005;
+
+            hearts.forEach(heart => {
+                heart.rotation.x += 0.005;
+                heart.rotation.y += 0.005;
+
+                heart.position.y += 0.02;
+                heart.position.x += Math.sin(time + heart.position.y) * 0.01;
+
+                if (heart.position.y > 15) {
+                    heart.position.y = -15;
+                    heart.position.x = (Math.random() - 0.5) * 30;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.addEventListener('resize', onWindowResize, false);
+        initThreeJS();
+
+
+        // --- GSAP ANIMATIONS & STEP NAVIGATION ---
+        const steps = document.querySelectorAll('.step');
+        const nextButtons = document.querySelectorAll('.next-step-btn');
+        const celebrateButton = document.getElementById('celebrate-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const finalMessage = document.getElementById('final-message');
+        let currentStep = 0;
+        const totalSteps = steps.length;
+
+        function updateProgressBar() {
+            const progress = (currentStep / (totalSteps - 1)) * 100;
+            gsap.to(progressBar, { width: `${progress}%`, duration: 0.7, ease: 'power2.out' });
+        }
+        updateProgressBar(); // Initialize at 0%
+
+        function transitionToStep(nextStepIndex) {
+            const currentStepEl = steps[currentStep];
+            const nextStepEl = steps[nextStepIndex];
+
+            // Stagger animation for internal elements
+            const currentElements = currentStepEl.querySelectorAll('h1, p, button, div.grid, div.polaroid-container');
+            const nextElements = nextStepEl.querySelectorAll('h1, p, button, div.grid, div.polaroid-container');
+            
+            const tl = gsap.timeline({
+                onComplete: () => {
+                    currentStep = nextStepIndex;
+                    updateProgressBar();
+                }
+            });
+
+            tl.to(currentElements, {
+                autoAlpha: 0,
+                y: -20,
+                duration: 0.3,
+                stagger: 0.05,
+                ease: 'power1.in'
+            })
+            .set(currentStepEl, { display: 'none' })
+            .set(nextStepEl, { display: 'flex', autoAlpha: 1 })
+            .from(nextElements, {
+                autoAlpha: 0,
+                y: 20,
+                duration: 0.5,
+                stagger: 0.1,
+                ease: 'power2.out',
+                delay: 0.2
+            });
+        }
+
+        nextButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (currentStep < totalSteps - 1) {
+                    transitionToStep(currentStep + 1);
+                }
+            });
+        });
+
+
+        // --- POLAROID PARALLAX EFFECT ---
+        const polaroid = document.getElementById('polaroid');
+        const polaroidContainer = document.querySelector('.polaroid-container');
+
+        if(polaroidContainer) {
+            polaroidContainer.addEventListener('mousemove', (e) => {
+                const rect = polaroidContainer.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                const rotateX = ((y - centerY) / centerY) * -10; // Max 10 degrees rotation
+                const rotateY = ((x - centerX) / centerX) * 10;  // Max 10 degrees rotation
+
+                gsap.to(polaroid, {
+                    duration: 0.7,
+                    rotationX: rotateX,
+                    rotationY: rotateY,
+                    ease: 'power2.out'
+                });
+            });
+
+            polaroidContainer.addEventListener('mouseleave', () => {
+                gsap.to(polaroid, {
+                    duration: 0.7,
+                    rotationX: 0,
+                    rotationY: 0,
+                    ease: 'elastic.out(1, 0.5)'
+                });
+            });
+        }
+
+        // --- FINAL CELEBRATION SEQUENCE ---
+        celebrateButton.addEventListener('click', () => {
+            // 1. Disable button and show final message
+            const tl = gsap.timeline();
+            tl.to(celebrateButton, { autoAlpha: 0, y: 10, duration: 0.5, ease: 'power2.in' })
+              .set(celebrateButton, { display: 'none' })
+              .to(finalMessage, { 
+                  text: { value: "Happy Birthday, My special one Liki or chand ji or kajal! ❤️" },
+                  autoAlpha: 1, 
+                  y: -10, 
+                  duration: 1.5,
+                  ease: 'power3.out'
+              });
+
+            // 2. Confetti Explosion
+            const duration = 5 * 1000;
+            const end = Date.now() + duration;
+            const colors = ['#f472b6', '#ef4444', '#ffffff'];
+
+            (function frame() {
+                confetti({
+                    particleCount: 2,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0, y: 1 },
+                    colors: colors,
+                });
+                confetti({
+                    particleCount: 2,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1, y: 1 },
+                    colors: colors,
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+            
+            // Emoji confetti
+            const emojiConfetti = confetti.create(null, { resize: true, useWorker: true });
+            emojiConfetti({
+                particleCount: 50,
+                spread: 180,
+                startVelocity: 40,
+                scalar: 2,
+                ticks: 80,
+                shapes: ['text'],
+                shapeOptions: {
+                    text: {
+                        value: ['❤️', '💖', '✨']
+                    }
+                }
+            });
+
+            // 3. 3D Hearts Finale Animation
+            const heartsFinaleTl = gsap.timeline({
+                onComplete: () => {
+                    // Stop render loop to save performance after animation
+                    cancelAnimationFrame(animationFrameId);
+                }
+            });
+            hearts.forEach((heart, index) => {
+                heartsFinaleTl.to(heart.position, {
+                    x: (Math.random() - 0.5) * 50,
+                    y: 20 + Math.random() * 10, // Float up off screen
+                    z: (Math.random() - 0.5) * 20,
+                    duration: 2.5 + Math.random(),
+                    ease: 'power2.inOut'
+                }, index * 0.05); // Staggered start
+
+                heartsFinaleTl.to(heart.material, {
+                    opacity: 0,
+                    duration: 1,
+                    ease: 'power2.in'
+                }, '>-1.5'); // Start fading out before it reaches the end
+                heart.material.transparent = true;
+            });
+        });
+    });
+    </script>
+</body>
+</html>
